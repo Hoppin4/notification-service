@@ -19,4 +19,9 @@ public class enums {
         FAILED,
         UNKNOWN
     }
+    public enum NotificationHistoryStatus {
+        DELETED,
+        UNSEEN,
+        SEEN
+    }
 }

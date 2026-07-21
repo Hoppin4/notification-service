@@ -5,22 +5,21 @@ import org.example.notificationservice.config.RabbitConfig;
 import org.example.notificationservice.dto.NotificationMessage;
 import org.example.notificationservice.entity.Customer;
 import org.example.notificationservice.entity.Notification;
+import org.example.notificationservice.entity.NotificationHistory;
 import org.example.notificationservice.entity.NotificationTarget;
 import org.example.notificationservice.enums.enums;
 import org.example.notificationservice.repository.CustomerRepository;
+import org.example.notificationservice.repository.NotificationHistoryRepository;
 import org.example.notificationservice.repository.NotificationRepository;
 import org.example.notificationservice.repository.NotificationTargetRepository;
 import org.example.notificationservice.service.PushNotificationService;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -31,6 +30,7 @@ public class NotificationConsumer {
     private final PushNotificationService pushNotificationService;
     private final RabbitTemplate rabbitTemplate;
     private final NotificationTargetRepository notificationTargetRepository;
+    private final NotificationHistoryRepository notificationHistoryRepository;
 
     @RabbitListener(queues = RabbitConfig.PUSH_QUEUE)
     public void consume(NotificationMessage message) {
@@ -46,7 +46,7 @@ public class NotificationConsumer {
                     target.setStatus(enums.NotificationTargetStatus.UNKNOWN);
                     continue;
                 }
-
+                createNotificationHistory(notification,customer.get());
                 pushNotificationService.send(customer.get().getToken(), notification);
 
                 target.setStatus(enums.NotificationTargetStatus.SENT);
@@ -71,5 +71,14 @@ public class NotificationConsumer {
                 );
             }
         }
+    }
+    public void createNotificationHistory(Notification notification,Customer customer){
+        NotificationHistory history = new NotificationHistory();
+        history.setStatus(enums.NotificationHistoryStatus.UNSEEN);
+        history.setContent(notification.getContent());
+        history.setTitle(notification.getTitle());
+        history.setCustomer(customer);
+        history.setNotification(notification);
+        notificationHistoryRepository.save(history);
     }
 }
